@@ -545,12 +545,8 @@ static NSString * const NEConversationPushP2pChatVCRouter = @"imkit://chat/p2pCh
     self.isRequestedData = YES;
     [self.viewModel getAIUserList];
 
-    // 数据加载完成后移除 footer（对齐 Swift）
-    if (finished.boolValue && self.viewModel.syncFinished) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        self.tableView.mj_footer = nil;
-      });
-    }
+    [self.tableView.mj_footer endRefreshing];
+    [self updateConversationListFooter];
 
     if (error) {
       [self showToast:error.localizedDescription ?: @""];
@@ -609,14 +605,8 @@ static NSString * const NEConversationPushP2pChatVCRouter = @"imkit://chat/p2pCh
 
     self.isRequestedData = YES;
 
-    if (finished.boolValue && self.viewModel.syncFinished) {
-      [self.tableView.mj_footer endRefreshingWithNoMoreData];
-      dispatch_async(dispatch_get_main_queue(), ^{
-        self.tableView.mj_footer = nil;
-      });
-    } else {
-      [self.tableView.mj_footer endRefreshing];
-    }
+    [self.tableView.mj_footer endRefreshing];
+    [self updateConversationListFooter];
     if ([self.delegate respondsToSelector:@selector(onDataLoaded)]) {
       [self.delegate onDataLoaded];
     }
@@ -846,7 +836,7 @@ static NSString * const NEConversationPushP2pChatVCRouter = @"imkit://chat/p2pCh
 }
 
 - (void)updateConversationListFooter {
-  BOOL finished = self.viewModel.syncFinished;
+  BOOL finished = self.viewModel.syncFinished && self.viewModel.paginationFinished;
   if (self.groupManager.isEnabled && self.groupManager.selectedGroup.kind == NEConversationGroupKindCustom) {
     finished = self.groupManager.selectedGroupFinished;
   } else if (self.groupManager.isEnabled && self.groupManager.selectedGroup.kind == NEConversationGroupKindUnread) {
@@ -907,10 +897,7 @@ static NSString * const NEConversationPushP2pChatVCRouter = @"imkit://chat/p2pCh
 }
 
 - (void)loadMoreStateChange:(BOOL)finish {
-  if (finish) {
-    self.tableView.mj_footer = nil;
-    return;
-  }
+  // Read the current group's saved page state; this callback may predate a group switch.
   [self updateConversationListFooter];
 }
 
