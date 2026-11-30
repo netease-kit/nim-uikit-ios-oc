@@ -72,7 +72,7 @@ pod install
 open IMUIKitOCExample.xcworkspace
 ```
 
-默认使用本地 OC UIKit 组件源码。也可以通过 Podfile 注释切换为远端二进制依赖（官方 CocoaPods 上的 `10.9.31`）。
+默认使用本地 OC UIKit 组件源码。也可以通过 Podfile 注释切换为远端二进制依赖（官方 CocoaPods 上的 `10.9.32`）。
 
 `Podfile` 中预留了云信 Specs 镜像；需要从云信源解析 OC UIKit 组件时，取消对应 `source` 行的注释（保留官方源以解析呼叫等仅发布在官方源的依赖），然后重新执行 `pod install`。
 

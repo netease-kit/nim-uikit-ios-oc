@@ -93,33 +93,22 @@
     }];
   } else {
     NSURL *fileURL = [NSURL fileURLWithPath:imgUrl];
-    if ([fileURL.pathExtension.lowercaseString isEqualToString:@"webp"]) {
-      __weak typeof(self) weakSelf = self;
-      [self.imgView sd_setImageWithURL:fileURL
-                      placeholderImage:nil
-                               options:SDWebImageAllowInvalidSSLCertificates
-                             completed:^(UIImage * _Nullable image, NSError * _Nullable error,
-                                         SDImageCacheType cacheType, NSURL * _Nullable imageURL) {
-        __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (!strongSelf ||
-            ![strongSelf.imageRequestIdentifier isEqualToString:requestIdentifier] ||
-            ![strongSelf.imgUrl isEqualToString:imgUrl]) return;
-        [strongSelf.loading stopAnimating];
-        if (image) {
-          strongSelf.imageSize = image.size;
-          [strongSelf resizeImageWithSize:image.size];
-        }
-      }];
-    } else {
-      UIImage *loadedImage = [UIImage imageWithContentsOfFile:imgUrl];
-      self.imgView.image = loadedImage;
-      [self.loading stopAnimating];
-      if ([self.imageRequestIdentifier isEqualToString:requestIdentifier] &&
-          [self.imgUrl isEqualToString:imgUrl] && loadedImage) {
-        self.imageSize = loadedImage.size;
-        [self resizeImageWithSize:loadedImage.size];
+    __weak typeof(self) weakSelf = self;
+    [self.imgView sd_setImageWithURL:fileURL
+                    placeholderImage:nil
+                             options:SDWebImageAllowInvalidSSLCertificates
+                           completed:^(UIImage * _Nullable image, NSError * _Nullable error,
+                                       SDImageCacheType cacheType, NSURL * _Nullable imageURL) {
+      __strong typeof(weakSelf) strongSelf = weakSelf;
+      if (!strongSelf ||
+          ![strongSelf.imageRequestIdentifier isEqualToString:requestIdentifier] ||
+          ![strongSelf.imgUrl isEqualToString:imgUrl]) return;
+      [strongSelf.loading stopAnimating];
+      if (image) {
+        strongSelf.imageSize = image.size;
+        [strongSelf resizeImageWithSize:image.size];
       }
-    }
+    }];
   }
 }
 

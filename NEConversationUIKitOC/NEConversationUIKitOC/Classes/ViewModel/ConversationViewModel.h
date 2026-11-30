@@ -61,6 +61,9 @@ typedef void (^ConversationCallBack)(NSError * _Nullable error, NSNumber * _Null
 /// 是否同步完成
 @property (nonatomic, assign) BOOL syncFinished;
 
+/// 当前已加载快照是否到达最后一页，与 SDK 同步完成状态独立。
+@property (nonatomic, assign, readonly) BOOL paginationFinished;
+
 /// 单聊在线状态记录 {conversationId: @YES/@NO}
 @property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *onlineStatusDic;
 

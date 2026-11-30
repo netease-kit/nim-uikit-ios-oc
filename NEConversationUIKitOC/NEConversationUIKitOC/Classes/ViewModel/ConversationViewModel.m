@@ -28,6 +28,7 @@ static NSString * const kClassName = @"ConversationViewModel";
 
 /// 网络断开标志
 @property (nonatomic, assign) BOOL networkBroken;
+@property (nonatomic, assign, readwrite) BOOL paginationFinished;
 
 /// 同步完成前暂存的回调
 @property (nonatomic, copy, nullable) ConversationCallBack pendingCallBack;
@@ -64,6 +65,7 @@ static NSString * const kClassName = @"ConversationViewModel";
     _offset = 0;
     _page = 50;
     _syncFinished = NO;
+    _paginationFinished = NO;
     _networkBroken = NO;
     _conversationListData = [NSMutableArray array];
     _aiUserListData = [NSMutableArray array];
@@ -192,11 +194,6 @@ static NSString * const kClassName = @"ConversationViewModel";
 
     dispatch_async(dispatch_get_main_queue(), ^{
       if (!error) {
-        // Swift updates offset whenever the SDK supplies one, including an empty page.
-      if (newOffset) {
-        self.offset = newOffset.longLongValue;
-      }
-
       // 通过 DataSource 获取原始对象并建模
       [self.dataSource getRawConversationsByIds:conversationIds
                                     completion:^(NSArray * _Nullable rawConversations, NSError * _Nullable rawError) {
@@ -224,6 +221,9 @@ static NSString * const kClassName = @"ConversationViewModel";
           if ([IMKitConfigCenter shared].enableOnlineStatus && self.p2pAccountIds.count > 0) {
             [self subscribeOnlineStatus:self.p2pAccountIds.allObjects notifyOnCachedChange:NO];
           }
+          // Commit the cursor and end state only after the page has been applied.
+          if (newOffset) self.offset = newOffset.longLongValue;
+          self.paginationFinished = finished.boolValue;
           [self.delegate reloadTableView];
           completion(nil, finished);
           NSArray<NSString *> *p2pAccountIds = self.p2pAccountIds.allObjects;
@@ -270,10 +270,6 @@ static NSString * const kClassName = @"ConversationViewModel";
       if (completion) completion(error, finished);
       return;
     }
-    if (newOffset) {
-      self.offset = newOffset.longLongValue;
-    }
-
     [self.dataSource getRawConversationsByIds:conversationIds
                                   completion:^(NSArray * _Nullable rawConversations, NSError * _Nullable rawError) {
       dispatch_async(dispatch_get_main_queue(), ^{
@@ -305,6 +301,8 @@ static NSString * const kClassName = @"ConversationViewModel";
           self.conversationDic[model.conversationId] = model;
           [self compareToInsert:model];
         }
+        if (newOffset) self.offset = newOffset.longLongValue;
+        self.paginationFinished = finished.boolValue;
         [self.delegate reloadTableView];
         if (finished) {
           [self.delegate loadMoreStateChange:finished.boolValue];
@@ -661,6 +659,7 @@ static NSString * const kClassName = @"ConversationViewModel";
   if (status == V2NIM_LOGIN_STATUS_LOGOUT) {
     [self executeOnMain:^{
       self.syncFinished = NO;
+      self.paginationFinished = NO;
       self.pendingCallBack = nil;
       self.offset = 0;
       self.conversationStateVersion = 0;
