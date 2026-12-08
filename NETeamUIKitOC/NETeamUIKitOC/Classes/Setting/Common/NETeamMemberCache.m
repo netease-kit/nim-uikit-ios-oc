@@ -12,6 +12,8 @@
 @interface NETeamMemberCache ()
 @property (nonatomic, strong) NSHashTable<id<NETeamMemberCacheListener>> *listeners;
 @property (nonatomic, strong) dispatch_queue_t listenerQueue;
+/// 保护 cacheDic：群/通讯录回调在 SDK 回调线程写，UI 线程同步读。
+@property (nonatomic, strong) NSRecursiveLock *cacheLock;
 @end
 
 @implementation NETeamMemberCache
@@ -35,6 +37,7 @@
     _cacheDic = [NSMutableDictionary dictionary];
     _listeners = [NSHashTable weakObjectsHashTable];
     _listenerQueue = dispatch_queue_create("com.netease.team.member.cache.listener", DISPATCH_QUEUE_CONCURRENT);
+    _cacheLock = [NSRecursiveLock new];
     [_teamRepo addTeamListener:self];
     [_client addLoginListener:self];
     [_contactRepo addContactListener:self];
@@ -101,20 +104,24 @@
   if (accid.length <= 0) {
     return;
   }
+  [self.cacheLock lock];
   self.cacheDic[accid].nimUser = user;
+  [self.cacheLock unlock];
   [self updateFinish];
 }
 
 - (void)setCacheMembers:(NSString *)teamId members:(NSArray<NETeamMemberInfoModel *> *)members {
+  [self.cacheLock lock];
   [self.cacheDic removeAllObjects];
   self.currentTeamId = teamId ?: @"";
-  [self endTimer];
   for (NETeamMemberInfoModel *model in members) {
     NSString *accountId = model.teamMember.accountId ?: @"";
     if (accountId.length > 0) {
       self.cacheDic[accountId] = model;
     }
   }
+  [self.cacheLock unlock];
+  [self endTimer];
 }
 
 - (void)setCacheMembers:(NSString *)teamId :(NSArray<NETeamMemberInfoModel *> *)members {
@@ -125,7 +132,9 @@
   if (![self.currentTeamId isEqualToString:teamId]) {
     return nil;
   }
+  [self.cacheLock lock];
   NSMutableArray<NETeamMemberInfoModel *> *allCacheMembers = [self.cacheDic.allValues mutableCopy];
+  [self.cacheLock unlock];
   [allCacheMembers sortUsingComparator:^NSComparisonResult(NETeamMemberInfoModel * _Nonnull obj1, NETeamMemberInfoModel * _Nonnull obj2) {
     int64_t time1 = obj1.teamMember.joinTime;
     int64_t time2 = obj2.teamMember.joinTime;
@@ -137,12 +146,17 @@
 }
 
 - (BOOL)isCurrentMember:(NSString *)accountId {
-  return self.cacheDic[accountId] != nil;
+  [self.cacheLock lock];
+  BOOL isMember = self.cacheDic[accountId] != nil;
+  [self.cacheLock unlock];
+  return isMember;
 }
 
 - (void)onFriendInfoChanged:(V2NIMFriend *)friendInfo {
   NSString *accountId = friendInfo.accountId ?: @"";
+  [self.cacheLock lock];
   NETeamMemberInfoModel *model = self.cacheDic[accountId];
+  [self.cacheLock unlock];
   if (!model) {
     return;
   }
@@ -154,6 +168,7 @@
   [NEALog infoLog:[self className]
              desc:[NSString stringWithFormat:@"%@ onUserProfileChanged count : %lu", NSStringFromSelector(_cmd), (unsigned long)users.count]];
   BOOL needUpdate = NO;
+  [self.cacheLock lock];
   for (V2NIMUser *user in users) {
     NSString *accountId = user.accountId ?: @"";
     NETeamMemberInfoModel *model = self.cacheDic[accountId];
@@ -162,6 +177,7 @@
       needUpdate = YES;
     }
   }
+  [self.cacheLock unlock];
   if (needUpdate) {
     [self updateFinish];
   }
@@ -169,10 +185,12 @@
 
 - (void)onFriendDeleted:(NSString *)accountId deletionType:(V2NIMFriendDeletionType)deletionType {
   (void)deletionType;
+  [self.cacheLock lock];
   NETeamMemberInfoModel *model = self.cacheDic[accountId];
   if (model) {
     model.nimUser.friend = nil;
   }
+  [self.cacheLock unlock];
 }
 
 - (void)onLoginStatus:(V2NIMLoginStatus)status {
@@ -212,6 +230,7 @@
 }
 
 - (void)onMemberDidChanged:(NSArray<V2NIMTeamMember *> *)members {
+  [self.cacheLock lock];
   for (V2NIMTeamMember *member in members) {
     if (![self.currentTeamId isEqualToString:member.teamId]) {
       continue;
@@ -221,6 +240,7 @@
       model.teamMember = member;
     }
   }
+  [self.cacheLock unlock];
   [self updateFinish];
 }
 
@@ -229,7 +249,9 @@
     if (![self.currentTeamId isEqualToString:member.teamId]) {
       continue;
     }
+    [self.cacheLock lock];
     [self.cacheDic removeObjectForKey:member.accountId ?: @""];
+    [self.cacheLock unlock];
     [self updateFinish];
   }
 }
@@ -244,7 +266,9 @@
                desc:[NSString stringWithFormat:@"team cache did add member %@", member.teamNick ?: @""]];
     NETeamMemberInfoModel *model = [[NETeamMemberInfoModel alloc] init];
     model.teamMember = member;
+    [self.cacheLock lock];
     self.cacheDic[member.accountId ?: @""] = model;
+    [self.cacheLock unlock];
     [allMembers addObject:member];
   }
 
@@ -264,7 +288,9 @@
     for (NEUserWithFriend *user in users) {
       NSString *accountId = user.user.accountId ?: @"";
       if (accountId.length > 0) {
+        [weakSelf.cacheLock lock];
         weakSelf.cacheDic[accountId].nimUser = user;
+        [weakSelf.cacheLock unlock];
       }
     }
     [weakSelf updateFinish];
@@ -272,8 +298,10 @@
 }
 
 - (void)clearCache {
+  [self.cacheLock lock];
   self.currentTeamId = @"";
   [self.cacheDic removeAllObjects];
+  [self.cacheLock unlock];
   [self endTimer];
 }
 

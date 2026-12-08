@@ -17,7 +17,6 @@
 }
 
 + (void)load {
-  NSLog(@"NEChatUIKitOC load");
   [[NEChatLoaderService shared] setupInit];
 }
 

@@ -4,6 +4,12 @@
 
 #import "ConversationDeduplicationHelper.h"
 
+@interface ConversationDeduplicationHelper ()
+/// 保护去重集合：登录状态回调在 NIMSDK 回调线程执行 clearCache，
+/// 去重判断在消息处理线程执行，并发读写 NSMutableSet 会导致数据竞争。
+@property (nonatomic, strong) NSRecursiveLock *lock;
+@end
+
 @implementation ConversationDeduplicationHelper
 
 + (ConversationDeduplicationHelper *)instance {
@@ -20,6 +26,7 @@
   if (self) {
     _limit = 100;
     _revokeMessageIds = [NSMutableSet set];
+    _lock = [NSRecursiveLock new];
     [IMKitClient.instance addLoginListener:self];
   }
   return self;
@@ -40,17 +47,22 @@
 }
 
 - (void)clearCache {
+  [self.lock lock];
   [self.revokeMessageIds removeAllObjects];
+  [self.lock unlock];
 }
 
 - (BOOL)isRevokeMessageSaved:(NSString *)messageId {
+  [self.lock lock];
   if ([self.revokeMessageIds containsObject:messageId]) {
+    [self.lock unlock];
     return YES;
   }
   if ((NSInteger)self.revokeMessageIds.count > self.limit) {
     [self.revokeMessageIds removeAllObjects];
   }
   [self.revokeMessageIds addObject:messageId];
+  [self.lock unlock];
   return NO;
 }
 

@@ -92,13 +92,13 @@ static Class NEChatUIKitResolveCustomCellClass(id cellValue) {
     [_moreAction addObject:translate];
   }
 
-  if (IMKitConfigCenter.shared.enableAIChatHelper) {
-    NEMoreItemModel *aiChat = [[NEMoreItemModel alloc] init];
-    aiChat.image = chatLoadImage(@"fun_chat_aiChat");
-    aiChat.title = chatLocalizable(@"ai_chat_title");
-    aiChat.type = NEMoreActionTypeAiChat;
-    [_moreAction addObject:aiChat];
-  }
+  // if (IMKitConfigCenter.shared.enableAIChatHelper) {
+  //   NEMoreItemModel *aiChat = [[NEMoreItemModel alloc] init];
+  //   aiChat.image = chatLoadImage(@"fun_chat_aiChat");
+  //   aiChat.title = chatLocalizable(@"ai_chat_title");
+  //   aiChat.type = NEMoreActionTypeAiChat;
+  //   [_moreAction addObject:aiChat];
+  // }
 }
 
 #pragma mark - More Action Data
