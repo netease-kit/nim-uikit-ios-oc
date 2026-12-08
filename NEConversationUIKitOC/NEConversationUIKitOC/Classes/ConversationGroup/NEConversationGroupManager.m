@@ -1435,15 +1435,33 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 
 #pragma mark - NEConversationGroupListener
 - (void)onConversationGroupCreated:(V2NIMConversationGroup *)group {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationGroupCreated:group];
+    });
+    return;
+  }
   if (self.isEnabled && [group isKindOfClass:[V2NIMConversationGroup class]]) [self loadGroups:nil];
 }
 
 - (void)onConversationGroupDeleted:(NSString *)groupId {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationGroupDeleted:groupId];
+    });
+    return;
+  }
   if (!self.isEnabled || ![groupId isKindOfClass:[NSString class]]) return;
   [self removeGroup:groupId];
 }
 
 - (void)onConversationGroupChanged:(V2NIMConversationGroup *)group {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationGroupChanged:group];
+    });
+    return;
+  }
   if (!self.isEnabled || ![group isKindOfClass:[V2NIMConversationGroup class]] || group.groupId.length == 0) return;
   NEConversationGroupItem *found = [self groupForId:group.groupId];
   if (!found) {
@@ -1461,6 +1479,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 }
 
 - (void)onConversationsAddedToGroup:(NSString *)groupId conversations:(NSArray<V2NIMConversation *> *)conversations {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationsAddedToGroup:groupId conversations:conversations];
+    });
+    return;
+  }
   if (!self.isEnabled) return;
   if (self.selectedGroup.kind == NEConversationGroupKindCustom && [groupId isEqualToString:self.selectedGroup.groupId]) {
     self.selectedCustomGroupNeedsReload = YES;
@@ -1470,6 +1494,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 }
 
 - (void)onConversationsRemovedFromGroup:(NSString *)groupId conversationIds:(NSArray<NSString *> *)conversationIds {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationsRemovedFromGroup:groupId conversationIds:conversationIds];
+    });
+    return;
+  }
   if (!self.isEnabled) return;
   if (self.selectedGroup.kind == NEConversationGroupKindCustom && [groupId isEqualToString:self.selectedGroup.groupId]) {
     self.selectedCustomGroupNeedsReload = YES;
@@ -1481,6 +1511,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 #pragma mark - NEConversationListener
 
 - (void)onConversationChanged:(NSArray<V2NIMConversation *> *)conversations {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationChanged:conversations];
+    });
+    return;
+  }
   if (!self.isEnabled) return;
   if (self.selectedGroup.kind == NEConversationGroupKindUnread) {
     NSMutableArray *next = [self.unreadConversations mutableCopy] ?: [NSMutableArray array];
@@ -1540,6 +1576,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 }
 
 - (void)onConversationUnreadCountCleared:(NSArray<NSString *> *)conversationIds {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationUnreadCountCleared:conversationIds];
+    });
+    return;
+  }
   if (!self.isEnabled) return;
   dispatch_async(dispatch_get_main_queue(), ^{
     NSSet *ids = [NSSet setWithArray:conversationIds ?: @[]];
@@ -1566,6 +1608,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 }
 
 - (void)onConversationReadTimeUpdated:(NSString *)conversationId :(NSTimeInterval)readTime {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationReadTimeUpdated:conversationId :readTime];
+    });
+    return;
+  }
   if (!self.isEnabled) return;
   dispatch_async(dispatch_get_main_queue(), ^{
     if (self.selectedGroup.kind == NEConversationGroupKindUnread) {
@@ -1596,6 +1644,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 }
 
 - (void)onConversationDeleted:(NSArray<NSString *> *)conversationIds {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationDeleted:conversationIds];
+    });
+    return;
+  }
   if (!self.isEnabled) return;
   NSSet *ids = [NSSet setWithArray:conversationIds ?: @[]];
   if (self.selectedGroup.kind == NEConversationGroupKindUnread) {
@@ -1620,6 +1674,12 @@ static NSString *NEConversationGroupResolvedName(NSString *name, NSString *group
 }
 
 - (void)onConversationSyncFinished {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationSyncFinished];
+    });
+    return;
+  }
   if (self.isEnabled) [self refreshUnreadCounts];
 }
 

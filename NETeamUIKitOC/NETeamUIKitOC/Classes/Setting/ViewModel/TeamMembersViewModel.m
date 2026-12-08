@@ -113,6 +113,12 @@
 }
 
 - (void)onUserStatusChanged:(NSArray<V2NIMUserStatus *> *)data {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onUserStatusChanged:data];
+    });
+    return;
+  }
   for (V2NIMUserStatus *status in data) {
     if (status.accountId.length > 0) {
       self.onLineEventDic[status.accountId] = @([NESubscribeManager isOnline:status]);
@@ -370,6 +376,12 @@
 }
 
 - (void)onTeamMemberLeft:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberLeft:teamMembers];
+    });
+    return;
+  }
   BOOL isCurrentTeam = NO;
   NSArray<V2NIMTeamMember *> *memberSnapshot = [teamMembers copy];
   for (V2NIMTeamMember *member in memberSnapshot) {
@@ -395,6 +407,12 @@
 }
 
 - (void)onTeamMemberKicked:(NSString *)operatorAccountId teamMembers:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberKicked:operatorAccountId teamMembers:teamMembers];
+    });
+    return;
+  }
   (void)operatorAccountId;
   BOOL isCurrentTeam = NO;
   NSArray<V2NIMTeamMember *> *memberSnapshot = [teamMembers copy];
@@ -418,6 +436,12 @@
 }
 
 - (void)onTeamMemberUpdate:(NSString *)accountId {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberUpdate:accountId];
+    });
+    return;
+  }
   [NEALog infoLog:[self className] desc:[NSString stringWithFormat:@"%@ memberCacheDidChange", NSStringFromSelector(_cmd)]];
   NSString *tid = self.teamId ?: @"";
   if (tid.length == 0) {
@@ -448,6 +472,12 @@
 }
 
 - (void)onAIUserChanged:(NSArray<V2NIMAIUser *> *)aiUsers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onAIUserChanged:aiUsers];
+    });
+    return;
+  }
   NSMutableDictionary<NSString *, NEUserWithFriend *> *usersById = [NSMutableDictionary dictionary];
   for (V2NIMAIUser *user in aiUsers) {
     if (user.accountId.length > 0) {

@@ -342,13 +342,15 @@
   [self getTeamInfoWithSomeMembers:teamId completion:^(NSError * _Nullable error, __unused NSNumber * _Nullable finished) {
     [NEALog infoLog:[NSString stringWithFormat:@"%@ [Performance]", [TeamSettingViewModel className]]
                desc:[NSString stringWithFormat:@"%@ first page onSuccess, timestamp: %f", NSStringFromSelector(_cmd), [NSDate date].timeIntervalSince1970]];
-    weakSelf.isRequestSettingData = NO;
-    if (!error) {
-      [weakSelf getData];
-    }
-    if (completion) {
-      completion(error);
-    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+      weakSelf.isRequestSettingData = NO;
+      if (!error) {
+        [weakSelf getData];
+      }
+      if (completion) {
+        completion(error);
+      }
+    });
   }];
 }
 
@@ -429,18 +431,20 @@
         }
 
         [weakSelf getUserInfo:members completion:^(NSError * _Nullable infoError, NSArray<NETeamMemberInfoModel *> * _Nullable models) {
-          if (infoError) {
-            if (completion) {
-              completion(infoError, result ? @(result.finished) : nil);
+          dispatch_async(dispatch_get_main_queue(), ^{
+            if (infoError) {
+              if (completion) {
+                completion(infoError, result ? @(result.finished) : nil);
+              }
+              return;
             }
-            return;
-          }
-          if (models) {
-            weakSelf.teamInfoModel.users = [models mutableCopy];
-          }
-          if (completion) {
-            completion(nil, result ? @(result.finished) : nil);
-          }
+            if (models) {
+              weakSelf.teamInfoModel.users = [models mutableCopy];
+            }
+            if (completion) {
+              completion(nil, result ? @(result.finished) : nil);
+            }
+          });
         }];
       }];
     }];
@@ -668,6 +672,12 @@
 }
 
 - (void)onTeamInfoUpdated:(V2NIMTeam *)team {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamInfoUpdated:team];
+    });
+    return;
+  }
   NSString *teamId = self.teamInfoModel.team.teamId ?: @"";
   if (teamId.length > 0 && [teamId isEqualToString:team.teamId]) {
     self.teamInfoModel.team = team;
@@ -679,19 +689,43 @@
 }
 
 - (void)onTeamMemberLeft:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberLeft:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberKicked:(NSString *)operatorAccountId teamMembers:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberKicked:operatorAccountId teamMembers:teamMembers];
+    });
+    return;
+  }
   (void)operatorAccountId;
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberJoined:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberJoined:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamSyncFinished {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamSyncFinished];
+    });
+    return;
+  }
   [NEALog infoLog:[self className]
              desc:[NSString stringWithFormat:@"%@ team setting viewmo model onTeamSyncFinished ", NSStringFromSelector(_cmd)]];
   NSString *teamId = self.teamInfoModel.team.teamId ?: @"";
@@ -715,6 +749,12 @@
 }
 
 - (void)onTeamMemberInfoUpdated:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberInfoUpdated:teamMembers];
+    });
+    return;
+  }
   NSString *teamId = self.teamInfoModel.team.teamId ?: @"";
   NSString *account = [IMKitClient instance].account ?: @"";
   for (V2NIMTeamMember *member in teamMembers) {
@@ -735,6 +775,12 @@
 }
 
 - (void)onTeamMemberChanged:(NSArray<V2NIMTeamMember *> *)members {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberChanged:members];
+    });
+    return;
+  }
   BOOL isCurrentTeam = NO;
   NSString *teamId = self.teamInfoModel.team.teamId ?: @"";
   NSString *account = [IMKitClient instance].account ?: @"";
@@ -777,6 +823,12 @@
 }
 
 - (void)onConversationChanged:(NSArray<V2NIMConversation *> *)conversations {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onConversationChanged:conversations];
+    });
+    return;
+  }
   NSString *currentConversationId = self.conversation.conversationId ?: @"";
   if (currentConversationId.length <= 0) {
     return;
@@ -797,6 +849,12 @@
 }
 
 - (void)onLocalConversationChanged:(NSArray<V2NIMLocalConversation *> *)conversations {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onLocalConversationChanged:conversations];
+    });
+    return;
+  }
   NSString *currentConversationId = self.conversation.conversationId ?: @"";
   if (currentConversationId.length <= 0) {
     return;

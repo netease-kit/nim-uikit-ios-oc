@@ -53,7 +53,7 @@ IM UIKit 采用 MVVM（Model–View–ViewModel）架构模型，实现 UI 展�
 
 - UIKit UI 层的 `NEChatUIKitOC`、`NEContactUIKitOC`、`NEConversationUIKitOC` 和 `NETeamUIKitOC`，对应上述工作原理图中的 UIViewController/View。
 - 基础 UI 组件 `NEBaseUIKitOC`、自适应呈现组件 `NEAdaptiveUIKitOC`、AI 划词搜索组件 `NEAISearchKitOC`；`NEMapKitOC` 为地图占位组件，默认不在 Demo 中集成。
-- 闭源 `NEChatKit` 对应上述工作原理图中的 Repository，`NECoreKit` 层对应 Provider。
+- 闭源 `NEChatKit` 提供消息、会话、联系人及群组等共享业务能力，OC UI 组件通过它访问 NIM SDK。
 
 ## 工程结构
 
@@ -65,16 +65,54 @@ IM UIKit 采用 MVVM（Model–View–ViewModel）架构模型，实现 UI 展�
 - `skills/`：随源码发布的移除类 Skills（`oc-skin-removal`、`oc-feature-removal`）。
 - `IMUIKitOCExample.xcodeproj` / `IMUIKitOCExample.xcworkspace`：Demo App 工程与工作区。
 
-## 使用方式
+## CocoaPods 集成
+
+当前版本为 **Objective-C UIKit 10.9.33**，配套 **NEChatKit 10.9.79 / NIMSDK_LITE 10.11.5**，最低支持 **iOS 15.0**。OC UI 与共享核心使用独立版本号，不要将 NEChatKit 版本写成 10.9.33。
+
+将在线二进制组件集成到已有 App，可使用以下 Podfile：
+
+```ruby
+platform :ios, '15.0'
+source 'https://cdn.cocoapods.org/'
+# 云信 Spec 源（UI 组件发布于此），GitHub 与 Gitee 镜像选择一个即可
+source 'https://github.com/netease-im/Specs.git'
+# source 'https://gitee.com/netease-im/Specs.git'
+
+target 'YourApp' do
+  use_frameworks!
+
+  pod 'NEChatKit', '10.9.79'
+  pod 'NEBaseUIKitOC', '10.9.33'
+  pod 'NEChatUIKitOC', '10.9.33'
+  pod 'NEContactUIKitOC', '10.9.33'
+  pod 'NEConversationUIKitOC', '10.9.33' # 同时支持云端和本地会话数据源
+  pod 'NETeamUIKitOC', '10.9.33'
+  # pod 'NEAdaptiveUIKitOC', '10.9.33' # 宿主直接装配自适应外壳时引入
+  # pod 'NEAISearchKitOC', '10.9.33' # 按需启用 AI 划词搜索
+
+  # 可选：音视频通话。Special 规格沿用本项目的 IM SDK 依赖版本。
+  # pod 'NERtcCallKit/NOS_Special', '4.8.8'
+  # pod 'NERtcCallUIKit/NOS_Special', '4.8.8'
+  # pod 'ZLPhotoBrowser', '4.7.4' # 使用 Demo 图片选择扩展时引入
+end
+```
+
+将 `YourApp` 替换为已有 App target 名，执行 `pod install --repo-update`，然后打开 `.xcworkspace`。本次版本已发布到云信 Spec 仓库（GitHub / Gitee 镜像），安装前请先添加对应 source 并执行 `pod repo update`；已有工程升级时，可定向执行 `pod update NEChatKit NEBaseUIKitOC NEChatUIKitOC NEContactUIKitOC NEConversationUIKitOC NETeamUIKitOC --repo-update`，并包含项目中其他需要升级的 OC UIKit 组件。
+
+国内默认使用 NOS；海外 FCS 集成应统一选择 OC UI 的 `/FCS`、`NEChatKit/FCS`，呼叫组件使用 `/FCS_Special`。`NIMSDK_LITE 10.11.5` 的存储规格为 `/NOS`、`/FCS`，没有 `/NOS_Special` 或 `/FCS_Special`。不要在同一工程中混用 NOS 与 FCS。
+
+`NEAdaptiveUIKitOC` 需宿主显式接入才会显示双栏和侧栏；`NEMapKitOC` 当前为占位组件，未提供地图实现，不需要添加到常规集成示例。业务会话数据源通过初始化配置 `enableV2CloudConversation` 选择。
+
+## 运行源码 Demo
+
+本仓库默认使用本地 OC UI 源码，`NEChatKit` 保持远端二进制依赖：
 
 ```sh
 pod install
 open IMUIKitOCExample.xcworkspace
 ```
 
-默认使用本地 OC UIKit 组件源码。也可以通过 Podfile 注释切换为远端二进制依赖（官方 CocoaPods 上的 `10.9.32`）。
-
-`Podfile` 中预留了云信 Specs 镜像；需要从云信源解析 OC UIKit 组件时，取消对应 `source` 行的注释（保留官方源以解析呼叫等仅发布在官方源的依赖），然后重新执行 `pod install`。
+Podfile 中已保留在线与本地两组 UI 组件声明，选择一种即可。切换为在线二进制时，取消在线组件注释并注释同名 UI 组件的 `:path` 声明；组件版本由 `PodConfigs/config_podspec.rb` 统一配置。地图占位组件默认不在 Demo 中集成。
 
 ## 本地凭据
 
@@ -108,5 +146,5 @@ xcodebuild -workspace IMUIKitOCExample.xcworkspace -scheme IMUIKitOCExample -sdk
 ## 相关文档
 
 - IM UIKit 的功能清单，请参考 [IM UIKit 功能概览](https://doc.yunxin.163.com/messaging-uikit/concept/zMzMDQ2MTg)。
-- IM UIKit 的集成流程，请参考 [集成开发文档](https://doc.yunxin.163.com/messaging-uikit/guide/DU4NzAzNzQ?platform=android)。
+- IM UIKit 的集成流程，请参考 [集成开发文档](https://doc.yunxin.163.com/messaging-uikit/guide/DU4NzAzNzQ?platform=iOS)。
 - IM UIKit 已支持音视频通话，具体实现流程请参考 [实现音视频通话功能](https://doc.yunxin.163.com/messaging-uikit/guide/zIzMTgxNDk?platform=iOS)。

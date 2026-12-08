@@ -679,7 +679,7 @@
 				INFOPLIST_FILE = IMUIKitOCExample/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 10.9.32;
+				MARKETING_VERSION = 10.9.33;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.netease.yunxin.app.im.uikit;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -831,7 +831,7 @@
 				INFOPLIST_FILE = IMUIKitOCExample/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 10.9.32;
+				MARKETING_VERSION = 10.9.33;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.netease.yunxin.app.im.uikit;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -17,7 +17,6 @@
 }
 
 + (void)load {
-  NSLog(@"NETeamUIKitOC load");
   [[NETeamLoaderService shared] setupInit];
 }
 

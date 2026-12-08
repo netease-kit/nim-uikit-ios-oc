@@ -7,6 +7,17 @@
 #import <NIMSDK/NIMSDK.h>
 #import <NEChatKit/NEChatKit.h>
 
+@interface ChatDeduplicationHelper ()
+/// 保护去重集合：登录状态回调在 NIMSDK 回调线程执行 clearCache，
+/// 去重判断在消息处理线程执行，并发读写 NSMutableSet 会导致数据竞争。
+@property (nonatomic, strong) NSRecursiveLock *lock;
+
+- (BOOL)isMessageSendedLocked:(NSString *)messageId;
+- (BOOL)isBlackTipSendedLocked:(NSString *)messageId;
+- (BOOL)isRecordAudioSendedLocked:(NSString *)path;
+- (BOOL)isRevokeMessageSavedLocked:(NSString *)messageId;
+@end
+
 @implementation ChatDeduplicationHelper
 
 + (ChatDeduplicationHelper *)instance {
@@ -26,6 +37,7 @@
     _recordAudioMessagePaths = [NSMutableSet set];
     _sendingMessageIds = [NSMutableSet set];
     _revokeMessageIds = [NSMutableSet set];
+    _lock = [NSRecursiveLock new];
     [[IMKitClient instance] addLoginListener:self];
   }
   return self;
@@ -50,12 +62,21 @@
 #pragma mark - Public
 
 - (void)clearCache {
+  [self.lock lock];
   [self.blackListMessageIds removeAllObjects];
   [self.recordAudioMessagePaths removeAllObjects];
   [self.revokeMessageIds removeAllObjects];
+  [self.lock unlock];
 }
 
 - (BOOL)isMessageSended:(NSString *)messageId {
+  [self.lock lock];
+  BOOL sended = [self isMessageSendedLocked:messageId];
+  [self.lock unlock];
+  return sended;
+}
+
+- (BOOL)isMessageSendedLocked:(NSString *)messageId {
   if ([self.sendingMessageIds containsObject:messageId]) {
     return YES;
   }
@@ -67,6 +88,13 @@
 }
 
 - (BOOL)isBlackTipSended:(NSString *)messageId {
+  [self.lock lock];
+  BOOL sended = [self isBlackTipSendedLocked:messageId];
+  [self.lock unlock];
+  return sended;
+}
+
+- (BOOL)isBlackTipSendedLocked:(NSString *)messageId {
   if ([self.blackListMessageIds containsObject:messageId]) {
     return YES;
   }
@@ -81,12 +109,21 @@
   if (!messageId) {
     return;
   }
+  [self.lock lock];
   if ([self.blackListMessageIds containsObject:messageId]) {
     [self.blackListMessageIds removeObject:messageId];
   }
+  [self.lock unlock];
 }
 
 - (BOOL)isRecordAudioSended:(NSString *)path {
+  [self.lock lock];
+  BOOL sended = [self isRecordAudioSendedLocked:path];
+  [self.lock unlock];
+  return sended;
+}
+
+- (BOOL)isRecordAudioSendedLocked:(NSString *)path {
   if ([self.recordAudioMessagePaths containsObject:path]) {
     return YES;
   }
@@ -97,6 +134,13 @@
 }
 
 - (BOOL)isRevokeMessageSaved:(NSString *)messageId {
+  [self.lock lock];
+  BOOL saved = [self isRevokeMessageSavedLocked:messageId];
+  [self.lock unlock];
+  return saved;
+}
+
+- (BOOL)isRevokeMessageSavedLocked:(NSString *)messageId {
   if ([self.revokeMessageIds containsObject:messageId]) {
     return YES;
   }
