@@ -143,19 +143,43 @@
 }
 
 - (void)onTeamMemberLeft:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberLeft:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberKicked:(NSString *)operatorAccountId teamMembers:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberKicked:operatorAccountId teamMembers:teamMembers];
+    });
+    return;
+  }
   (void)operatorAccountId;
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberJoined:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberJoined:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberInfoUpdated:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberInfoUpdated:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
@@ -165,6 +189,12 @@
 }
 
 - (void)onTeamMemberChanged:(NSArray<V2NIMTeamMember *> *)members {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberChanged:members];
+    });
+    return;
+  }
   BOOL isCurrentTeam = NO;
   NSArray<V2NIMTeamMember *> *memberSnapshot = [members copy];
   for (V2NIMTeamMember *member in memberSnapshot) {
@@ -324,7 +354,9 @@
   NSArray<V2NIMTeamMember *> *members = remainUserIds.firstObject;
   if (!members) {
     if (completion) {
-      completion(nil, model);
+      dispatch_async(dispatch_get_main_queue(), ^{
+        completion(nil, model);
+      });
     }
     return;
   }
@@ -340,7 +372,9 @@
   [[ContactRepo shared] getUserWithFriend:accids completion:^(NSArray<NEUserWithFriend *> * _Nullable infos, NSError * _Nullable error) {
     if (error) {
       if (completion) {
-        completion(error, model);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          completion(error, model);
+        });
       }
       return;
     }
@@ -404,6 +438,12 @@
 }
 
 - (void)onContactChange:(NEContactChangeType)changeType contacts:(NSArray<NEUserWithFriend *> *)contacts {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onContactChange:changeType contacts:contacts];
+    });
+    return;
+  }
   (void)changeType;
   NSArray<NEUserWithFriend *> *contactSnapshot = [contacts copy];
   BOOL didChange = NO;

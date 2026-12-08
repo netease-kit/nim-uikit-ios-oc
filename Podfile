@@ -3,7 +3,8 @@ require_relative "PodConfigs/config_podspec.rb"
 
 platform :ios, YXConfig.deployment_target
 source 'https://github.com/CocoaPods/Specs.git'
-# 云信 Specs 镜像：需要从云信源解析 OC UIKit 组件时，取消注释并保留官方源
+# 云信 Specs 源：OC UIKit 组件与 NEChatKit 新版本发布于此
+source 'https://github.com/netease-im/Specs.git'
 # source 'https://gitee.com/netease-im/Specs.git'
 
 target 'IMUIKitOCExample' do

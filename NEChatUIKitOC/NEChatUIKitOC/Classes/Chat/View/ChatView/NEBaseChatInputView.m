@@ -149,11 +149,11 @@ NSString *const atTextKey = @"text";
 - (UIView *)aiChatButton {
     if (!_aiChatButton && !self.aiChatButtonInitialized) {
         self.aiChatButtonInitialized = YES;
-        if (!IMKitConfigCenter.shared.enableAIChatHelper) return nil;
-        _aiChatButton = [[ExpandButton alloc] init];
-        _aiChatButton.translatesAutoresizingMaskIntoConstraints = NO;
-        _aiChatButton.backgroundColor = UIColor.clearColor;
-        _aiChatButton.accessibilityIdentifier = @"id.aiChatButton";
+        // if (!IMKitConfigCenter.shared.enableAIChatHelper) return nil;
+        // _aiChatButton = [[ExpandButton alloc] init];
+        // _aiChatButton.translatesAutoresizingMaskIntoConstraints = NO;
+        // _aiChatButton.backgroundColor = UIColor.clearColor;
+        // _aiChatButton.accessibilityIdentifier = @"id.aiChatButton";
     }
     return _aiChatButton;
 }

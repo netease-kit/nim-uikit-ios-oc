@@ -216,7 +216,7 @@
     BOOL shouldShowAIChatButton = self.showAIChatButtonOverride == nil ||
                                   self.showAIChatButtonOverride.boolValue;
     NSInteger aiChatButtonWidth = shouldShowAIChatButton &&
-                                  [IMKitConfigCenter shared].enableAIChatHelper ? 40 : 0;
+                                  self.aiChatButton != nil ? 40 : 0;
     NSInteger totalWidth = expandButtonWidth + aiChatButtonWidth;
 
     if (totalWidth > 0) {

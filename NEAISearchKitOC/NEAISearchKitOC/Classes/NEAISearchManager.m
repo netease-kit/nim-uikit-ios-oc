@@ -37,7 +37,9 @@
   if (self) {
     _serviceName = NEAISearchPlugin ?: @"";
     // Keep the public plugin metadata aligned with the Swift implementation.
-    _versionName = @"1.0.0";
+    // 模块注册事件使用组件版本，避免与组件初始化埋点（buryDataPoints）的版本口径不一致。
+    _versionName = [ChatKitClient componentVersionForBundle:[NSBundle bundleForClass:self.class]
+                                                   fallback:imkitVersion];
     _appKey = [[IMKitClient instance] appKey] ?: @"";
   }
   return self;

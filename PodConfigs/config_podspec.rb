@@ -1,16 +1,16 @@
 module YXConfig
   def self.imuikit_version
-    "10.9.31"
+    "10.9.33"
   end
 
   # Objective-C UIKit 组件独立版本号（与 NEChatKit 的版本解耦）。
   def self.oc_uikit_version
-    "10.9.31"
+    "10.9.33"
   end
 
-  # NEChatKit 与 OC UIKit 10.9.31 配套发布，同时提供 ObjC 侧需要的修复。
+  # OC UIKit 10.9.32 引用已随 Swift 发布的 NEChatKit 10.9.78。
   def self.chatkit_version
-    "10.9.77"
+    "10.9.79"
   end
 
   def self.nimsdk_version

@@ -17,7 +17,6 @@
 }
 
 + (void)load {
-  NSLog(@"NEContactUIKitOC load");
   [[NEContactLoaderService shared] setupInit];
 }
 

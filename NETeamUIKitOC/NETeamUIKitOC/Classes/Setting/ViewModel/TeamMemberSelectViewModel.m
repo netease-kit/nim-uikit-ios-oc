@@ -107,17 +107,19 @@
         }];
         [members removeObjectsAtIndexes:indexes];
       }
-      teamInfo.users = [members copy];
-      weakSelf.teamInfoModel = teamInfo;
-      [weakSelf.datas removeAllObjects];
-      [weakSelf.showDatas removeAllObjects];
-      [weakSelf getData:showAllMembers];
-      weakSelf.isRequest = NO;
-      weakSelf.isLoadingMembers = NO;
-      weakSelf.memberLoadError = nil;
-      if (completion) {
-        completion(nil);
-      }
+      dispatch_async(dispatch_get_main_queue(), ^{
+        teamInfo.users = [members copy];
+        weakSelf.teamInfoModel = teamInfo;
+        [weakSelf.datas removeAllObjects];
+        [weakSelf.showDatas removeAllObjects];
+        [weakSelf getData:showAllMembers];
+        weakSelf.isRequest = NO;
+        weakSelf.isLoadingMembers = NO;
+        weakSelf.memberLoadError = nil;
+        if (completion) {
+          completion(nil);
+        }
+      });
       return;
     }
 
@@ -233,6 +235,12 @@
 }
 
 - (void)onTeamMemberUpdate:(NSString *)accountId {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberUpdate:accountId];
+    });
+    return;
+  }
   (void)accountId;
   NSString *tid = self.teamInfoModel.team.teamId ?: @"";
   if (tid.length == 0) {
@@ -300,23 +308,53 @@
 }
 
 - (void)onTeamMemberLeft:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberLeft:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberKicked:(NSString *)operatorAccountId teamMembers:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberKicked:operatorAccountId teamMembers:teamMembers];
+    });
+    return;
+  }
   (void)operatorAccountId;
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberJoined:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberJoined:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberInfoUpdated:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberInfoUpdated:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberChanged:(NSArray<V2NIMTeamMember *> *)members {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberChanged:members];
+    });
+    return;
+  }
   BOOL isCurrentTeam = NO;
   NSArray<V2NIMTeamMember *> *memberSnapshot = [members copy];
   for (V2NIMTeamMember *member in memberSnapshot) {
@@ -409,7 +447,9 @@
   NSArray<V2NIMTeamMember *> *members = remainUserIds.firstObject;
   if (!members) {
     if (completion) {
-      completion(nil, model);
+      dispatch_async(dispatch_get_main_queue(), ^{
+        completion(nil, model);
+      });
     }
     return;
   }
@@ -425,7 +465,9 @@
   [[ContactRepo shared] getUserWithFriend:accids completion:^(NSArray<NEUserWithFriend *> * _Nullable infos, NSError * _Nullable error) {
     if (error) {
       if (completion) {
-        completion(error, model);
+        dispatch_async(dispatch_get_main_queue(), ^{
+          completion(error, model);
+        });
       }
       return;
     }

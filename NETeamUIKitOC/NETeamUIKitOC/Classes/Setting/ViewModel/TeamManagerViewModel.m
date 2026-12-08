@@ -107,20 +107,22 @@
         return;
       }
 
-      NETeamInfoModel *model = [[NETeamInfoModel alloc] init];
-      model.team = team;
-      weakSelf.teamInfoModel = model;
-      [weakSelf.managerUsers removeAllObjects];
-      for (V2NIMTeamMember *member in members) {
-        if (member.memberRole != V2NIM_TEAM_MEMBER_ROLE_OWNER) {
-          [weakSelf.managerUsers addObject:member];
+      dispatch_async(dispatch_get_main_queue(), ^{
+        NETeamInfoModel *model = [[NETeamInfoModel alloc] init];
+        model.team = team;
+        weakSelf.teamInfoModel = model;
+        [weakSelf.managerUsers removeAllObjects];
+        for (V2NIMTeamMember *member in members) {
+          if (member.memberRole != V2NIM_TEAM_MEMBER_ROLE_OWNER) {
+            [weakSelf.managerUsers addObject:member];
+          }
         }
-      }
-      [weakSelf.sectionData removeAllObjects];
-      [weakSelf getSectionData];
-      if (completion) {
-        completion(nil);
-      }
+        [weakSelf.sectionData removeAllObjects];
+        [weakSelf getSectionData];
+        if (completion) {
+          completion(nil);
+        }
+      });
     }];
   }];
 }
@@ -409,15 +411,33 @@
 }
 
 - (void)onTeamMemberLeft:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberLeft:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberKicked:(NSString *)operatorAccountId teamMembers:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberKicked:operatorAccountId teamMembers:teamMembers];
+    });
+    return;
+  }
   (void)operatorAccountId;
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamInfoUpdated:(V2NIMTeam *)team {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamInfoUpdated:team];
+    });
+    return;
+  }
   [self updateTeamInfo:team.teamId ?: @""];
 }
 
@@ -470,10 +490,22 @@
 }
 
 - (void)onTeamMemberInfoUpdated:(NSArray<V2NIMTeamMember *> *)teamMembers {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberInfoUpdated:teamMembers];
+    });
+    return;
+  }
   [self onTeamMemberChanged:teamMembers];
 }
 
 - (void)onTeamMemberChanged:(NSArray<V2NIMTeamMember *> *)members {
+  if (![NSThread isMainThread]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self onTeamMemberChanged:members];
+    });
+    return;
+  }
   BOOL isCurrentTeam = NO;
   NSString *teamId = self.teamInfoModel.team.teamId ?: @"";
   NSString *account = [IMKitClient instance].account ?: @"";
